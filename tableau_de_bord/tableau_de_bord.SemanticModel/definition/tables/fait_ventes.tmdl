@@ -1,0 +1,213 @@
+table fait_ventes
+	lineageTag: 667d502a-5923-5506-bed0-a8dd4bece84a
+
+	/// Prix des articles, sans la livraison, hors commandes annulées ou indisponibles.
+	measure 'Chiffre d''affaires' = CALCULATE(SUM(fait_ventes[prix]), dim_commande[est_vente_valide] = TRUE())
+		formatString: \R\$ #,0;-\R\$ #,0;\R\$ #,0
+		lineageTag: 02e305cd-5241-5342-bd2d-06894f0b344e
+
+	measure Commandes = CALCULATE(DISTINCTCOUNT(fait_ventes[cle_commande]), dim_commande[est_vente_valide] = TRUE())
+		formatString: #,0
+		lineageTag: 4dc5dc85-9a6d-5984-9ff4-429de38eb748
+
+	measure 'Panier moyen' = DIVIDE([Chiffre d'affaires], [Commandes])
+		formatString: \R\$ #,0.00;-\R\$ #,0.00;\R\$ #,0.00
+		lineageTag: 5137f89d-95aa-5b0c-af88-8255c3c2f729
+
+	measure Clients = CALCULATE(DISTINCTCOUNT(fait_ventes[cle_client]), dim_commande[est_vente_valide] = TRUE())
+		formatString: #,0
+		lineageTag: 78397db7-e0d3-53a7-95ac-2f6244e0bed4
+
+	measure 'Vendeurs actifs' = CALCULATE(DISTINCTCOUNT(fait_ventes[cle_vendeur]), dim_commande[est_vente_valide] = TRUE())
+		formatString: #,0
+		lineageTag: 41c7ba6d-8f9a-5722-ab1e-29cd9a0ba4fa
+
+	measure 'Livraison en % du prix' = DIVIDE(CALCULATE(SUM(fait_ventes[frais_livraison]), dim_commande[est_vente_valide] = TRUE()), [Chiffre d'affaires])
+		formatString: 0.0 %
+		lineageTag: 7c5f90c9-661f-5d83-a6bb-e03e7fcd5612
+
+	measure 'Part du chiffre d''affaires' = DIVIDE([Chiffre d'affaires], CALCULATE([Chiffre d'affaires], ALLSELECTED()))
+		formatString: 0.0 %
+		lineageTag: d3d44fb5-717a-5070-b5e0-6ca1974d2c05
+
+	measure 'Commandes livrées' = CALCULATE(DISTINCTCOUNT(fait_ventes[cle_commande]), KEEPFILTERS(NOT ISBLANK(dim_commande[date_livraison])))
+		formatString: #,0
+		lineageTag: c937f3c8-36b5-592a-8bc4-a48f15b43a96
+
+	/// Livrées un jour postérieur au jour promis.
+	measure 'Commandes en retard' = CALCULATE(DISTINCTCOUNT(fait_ventes[cle_commande]), KEEPFILTERS(dim_commande[retard_jours] > 0))
+		formatString: #,0
+		lineageTag: d9c47725-6819-5ee4-92b9-2c445f947196
+
+	measure 'Taux de retard' = DIVIDE([Commandes en retard] + 0, [Commandes livrées])
+		formatString: 0.0 %
+		lineageTag: 5b0be0c9-d43b-532f-baa7-88a98a0882d6
+
+	/// Chaque commande compte une seule fois, quel que soit son nombre d'articles.
+	measure 'Délai moyen (jours)' = AVERAGEX(SUMMARIZE(fait_ventes, dim_commande[cle_commande], dim_commande[delai_livraison_jours]), dim_commande[delai_livraison_jours])
+		formatString: #,0.0
+		lineageTag: 2c324c7f-c53d-5997-89ca-6659583e7764
+
+	/// Chaque commande compte une seule fois, quel que soit son nombre d'articles.
+	measure 'Note moyenne' = AVERAGEX(SUMMARIZE(fait_ventes, dim_commande[cle_commande], dim_commande[note]), dim_commande[note])
+		formatString: 0.00
+		lineageTag: 969b3d88-fab8-5121-8451-3dfe87d4c7fc
+
+	measure 'Commandes notées' = CALCULATE(DISTINCTCOUNT(fait_ventes[cle_commande]), KEEPFILTERS(NOT ISBLANK(dim_commande[note])))
+		formatString: #,0
+		lineageTag: 91786910-b3d3-53c6-b64d-9f73cebba54b
+
+	/// Part des commandes notées 1 ou 2 sur 5.
+	measure 'Clients mécontents' = DIVIDE(CALCULATE(DISTINCTCOUNT(fait_ventes[cle_commande]), KEEPFILTERS(dim_commande[note] IN {1, 2})), [Commandes notées])
+		formatString: 0.0 %
+		lineageTag: 64ca1b81-3a9f-5c8e-b10f-efe89537ec86
+
+	measure 'Distance moyenne (km)' = CALCULATE(AVERAGEX(VALUES(fait_ventes[cle_commande]), CALCULATE(AVERAGE(fait_ventes[distance_km]))), KEEPFILTERS(NOT ISBLANK(dim_commande[date_livraison])))
+		formatString: #,0
+		lineageTag: 9f1369df-4fba-5440-aac4-e47d0b238247
+
+	measure 'Part des 10 % plus gros vendeurs' = CALCULATE([Part du groupe], groupes_vendeurs[groupe] = 1)
+		formatString: 0.0 %
+		lineageTag: 1b306f40-48f0-55c7-8fb3-3698062abd99
+
+	/// Au moins 50 commandes livrées et notées, et une note moyenne inférieure à 3,5.
+	measure 'Vendeurs à accompagner' = CALCULATE(COUNTROWS(FILTER(FILTER(VALUES(dim_vendeur[cle_vendeur]), [Commandes notées] >= 50), [Note moyenne] < 3.5)), KEEPFILTERS(NOT ISBLANK(dim_commande[date_livraison]))) + 0
+		formatString: #,0
+		lineageTag: ded8d028-5e1b-54af-82a3-55aaa3b0fccd
+
+	column id_ligne
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8db2b8be-3a16-5ee8-9ce4-d665a2a21d4b
+		summarizeBy: none
+		sourceColumn: id_ligne
+
+		annotation SummarizationSetBy = User
+
+	column cle_date
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9035ece6-f3e0-5018-916a-a26aef0e3cc1
+		summarizeBy: none
+		sourceColumn: cle_date
+
+		annotation SummarizationSetBy = User
+
+	column cle_client
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 57594730-920f-5fa8-85fa-87b6065e33a9
+		summarizeBy: none
+		sourceColumn: cle_client
+
+		annotation SummarizationSetBy = User
+
+	column cle_vendeur
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8ce1f63f-5343-573f-87c7-ccced9092259
+		summarizeBy: none
+		sourceColumn: cle_vendeur
+
+		annotation SummarizationSetBy = User
+
+	column cle_produit
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4e3dc748-b44b-5e98-992d-911d31695c33
+		summarizeBy: none
+		sourceColumn: cle_produit
+
+		annotation SummarizationSetBy = User
+
+	column cle_commande
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1d0babde-427e-57a7-a7b8-bde444c0c308
+		summarizeBy: none
+		sourceColumn: cle_commande
+
+		annotation SummarizationSetBy = User
+
+	column numero_article
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f245765e-2efa-598d-ac83-19f3165ec60c
+		summarizeBy: none
+		sourceColumn: numero_article
+
+		annotation SummarizationSetBy = User
+
+	column prix
+		dataType: decimal
+		isHidden
+		formatString: \R\$ #,0.00;-\R\$ #,0.00;\R\$ #,0.00
+		lineageTag: 3bcff9a1-829e-522f-8735-972f21a73ab7
+		summarizeBy: none
+		sourceColumn: prix
+
+		annotation SummarizationSetBy = User
+
+	column frais_livraison
+		dataType: decimal
+		isHidden
+		formatString: \R\$ #,0.00;-\R\$ #,0.00;\R\$ #,0.00
+		lineageTag: 446d8975-e2b0-560d-b239-c58c3813a522
+		summarizeBy: none
+		sourceColumn: frais_livraison
+
+		annotation SummarizationSetBy = User
+
+	column montant_total
+		dataType: decimal
+		isHidden
+		formatString: \R\$ #,0.00;-\R\$ #,0.00;\R\$ #,0.00
+		lineageTag: 0687da24-7af3-5136-a75d-7f10ee906836
+		summarizeBy: none
+		sourceColumn: montant_total
+
+		annotation SummarizationSetBy = User
+
+	column distance_km
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 72faf851-c0ad-57fa-a68e-992bb57746b2
+		summarizeBy: none
+		sourceColumn: distance_km
+
+		annotation SummarizationSetBy = User
+
+	partition fait_ventes = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([Implementation = "2.0"]),
+				    Projet = Source{[Name = "entrepot-ventes", Kind = "Database"]}[Data],
+				    Zone = Projet{[Name = "olist_dw", Kind = "Schema"]}[Data],
+				    Lignes = Zone{[Name = "fait_ventes", Kind = "Table"]}[Data],
+				    Colonnes = Table.SelectColumns(Lignes, {"id_ligne", "cle_date", "cle_client", "cle_vendeur", "cle_produit", "cle_commande", "numero_article", "prix", "frais_livraison", "montant_total", "distance_km"}),
+				    Resultat = Table.TransformColumnTypes(Colonnes, {
+				        {"id_ligne", Int64.Type},
+				        {"cle_date", Int64.Type},
+				        {"cle_client", Int64.Type},
+				        {"cle_vendeur", Int64.Type},
+				        {"cle_produit", Int64.Type},
+				        {"cle_commande", Int64.Type},
+				        {"numero_article", Int64.Type},
+				        {"prix", Currency.Type},
+				        {"frais_livraison", Currency.Type},
+				        {"montant_total", Currency.Type},
+				        {"distance_km", Int64.Type}
+				    })
+				in
+				    Resultat
+
+	annotation PBI_ResultType = Table

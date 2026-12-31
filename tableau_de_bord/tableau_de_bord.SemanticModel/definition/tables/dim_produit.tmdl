@@ -1,0 +1,76 @@
+table dim_produit
+	lineageTag: 3b15e188-7b71-575d-8e33-e4fc68de7353
+
+	column cle_produit
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5831f5d4-c2ca-502a-85ff-ff15b468db41
+		summarizeBy: none
+		sourceColumn: cle_produit
+
+		annotation SummarizationSetBy = User
+
+	column code_produit
+		dataType: string
+		lineageTag: 8128cf75-43a8-58cf-bc15-a113cb13b2f5
+		summarizeBy: none
+		sourceColumn: code_produit
+
+		annotation SummarizationSetBy = User
+
+	column categorie
+		dataType: string
+		lineageTag: c855e4f6-2f09-5cbe-a621-1bca6c8a61b8
+		summarizeBy: none
+		sourceColumn: categorie
+
+		annotation SummarizationSetBy = User
+
+	column categorie_anglais
+		dataType: string
+		lineageTag: be9562f6-4598-58cc-b763-41521dc59212
+		summarizeBy: none
+		sourceColumn: categorie_anglais
+
+		annotation SummarizationSetBy = User
+
+	column poids_g
+		dataType: int64
+		formatString: 0
+		lineageTag: 3fea158a-42be-5de1-9126-77c46fde973d
+		summarizeBy: none
+		sourceColumn: poids_g
+
+		annotation SummarizationSetBy = User
+
+	column nombre_photos
+		dataType: int64
+		formatString: 0
+		lineageTag: 5c5eda9d-2cee-5aa4-a21a-dd932e71565a
+		summarizeBy: none
+		sourceColumn: nombre_photos
+
+		annotation SummarizationSetBy = User
+
+	partition dim_produit = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([Implementation = "2.0"]),
+				    Projet = Source{[Name = "entrepot-ventes", Kind = "Database"]}[Data],
+				    Zone = Projet{[Name = "olist_dw", Kind = "Schema"]}[Data],
+				    Lignes = Zone{[Name = "dim_produit", Kind = "Table"]}[Data],
+				    Colonnes = Table.SelectColumns(Lignes, {"cle_produit", "code_produit", "categorie", "categorie_anglais", "poids_g", "nombre_photos"}),
+				    Resultat = Table.TransformColumnTypes(Colonnes, {
+				        {"cle_produit", Int64.Type},
+				        {"code_produit", type text},
+				        {"categorie", type text},
+				        {"categorie_anglais", type text},
+				        {"poids_g", Int64.Type},
+				        {"nombre_photos", Int64.Type}
+				    })
+				in
+				    Resultat
+
+	annotation PBI_ResultType = Table

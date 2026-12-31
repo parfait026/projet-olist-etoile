@@ -1,0 +1,7 @@
+{
+  "name": "Entrepot des ventes",
+  "dataColors": ["#1D4ED8", "#B45309", "#0F766E", "#9333EA", "#64748B", "#BE123C"],
+  "background": "#FFFFFF",
+  "foreground": "#1F2937",
+  "tableAccent": "#1D4ED8"
+}

@@ -1,0 +1,32 @@
+/// Vendeurs actifs rangés du plus gros au plus petit, puis coupés en dix groupes égaux.
+table groupes_vendeurs
+	lineageTag: e82c70ec-c149-5e76-b311-3796f9cdeb85
+
+	measure 'Part du groupe' =
+			VAR g = SELECTEDVALUE(groupes_vendeurs[groupe])
+			VAR actifs = FILTER(ADDCOLUMNS(VALUES(dim_vendeur[cle_vendeur]), "@ca", [Chiffre d'affaires]), [@ca] > 0)
+			VAR nombre = COUNTROWS(actifs)
+			VAR taille = INT(DIVIDE(nombre, 10))
+			VAR reste = MOD(nombre, 10)
+			VAR fin = g * taille + MIN(g, reste)
+			VAR debut = (g - 1) * taille + MIN(g - 1, reste)
+			VAR ca_fin = SUMX(TOPN(fin, actifs, [@ca], DESC, dim_vendeur[cle_vendeur], ASC), [@ca])
+			VAR ca_debut = SUMX(TOPN(debut, actifs, [@ca], DESC, dim_vendeur[cle_vendeur], ASC), [@ca])
+			RETURN
+			    IF(NOT ISBLANK(g), DIVIDE(ca_fin - ca_debut, SUMX(actifs, [@ca])))
+		formatString: 0.0 %
+		lineageTag: bff55aaf-ca64-5580-8e03-46d1d8663342
+
+	column groupe
+		dataType: int64
+		formatString: 0
+		lineageTag: 93b18844-ff2f-5a2d-a920-d265a26ecb00
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [groupe]
+
+		annotation SummarizationSetBy = User
+
+	partition groupes_vendeurs = calculated
+		mode: import
+		source = SELECTCOLUMNS(GENERATESERIES(1, 10, 1), "groupe", [Value])

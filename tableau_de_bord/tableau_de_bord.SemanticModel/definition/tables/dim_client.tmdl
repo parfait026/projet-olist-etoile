@@ -1,0 +1,94 @@
+table dim_client
+	lineageTag: ebd0b8bb-40d0-5c93-b174-074e10a45b5d
+
+	column cle_client
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0c59e5b9-4ef5-5a2e-a52b-7689fdb7c1ce
+		summarizeBy: none
+		sourceColumn: cle_client
+
+		annotation SummarizationSetBy = User
+
+	column code_client
+		dataType: string
+		lineageTag: da9afa6d-32e6-5ca8-89ba-b1f96d7a2637
+		summarizeBy: none
+		sourceColumn: code_client
+
+		annotation SummarizationSetBy = User
+
+	column ville
+		dataType: string
+		lineageTag: 8afe9522-ce4b-5284-92d1-832bc3bc27f1
+		summarizeBy: none
+		sourceColumn: ville
+
+		annotation SummarizationSetBy = User
+
+	column code_etat
+		dataType: string
+		lineageTag: 121eb87b-c585-5e83-9156-4d63dcc53dc2
+		summarizeBy: none
+		sourceColumn: code_etat
+
+		annotation SummarizationSetBy = User
+
+	column nom_etat
+		dataType: string
+		lineageTag: dbab3900-2d77-5963-8f9c-2ad1f9c6b2ac
+		summarizeBy: none
+		sourceColumn: nom_etat
+
+		annotation SummarizationSetBy = User
+
+	column region
+		dataType: string
+		lineageTag: 4fa931c9-12b2-5362-ae7a-3bff2cc67c5e
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = User
+
+	column latitude
+		dataType: double
+		formatString: 0.0000
+		lineageTag: a9202153-a507-525d-a2a3-674feac13985
+		summarizeBy: none
+		sourceColumn: latitude
+
+		annotation SummarizationSetBy = User
+
+	column longitude
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 2272a7f7-99b3-549a-9c45-8a1b718a346e
+		summarizeBy: none
+		sourceColumn: longitude
+
+		annotation SummarizationSetBy = User
+
+	partition dim_client = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([Implementation = "2.0"]),
+				    Projet = Source{[Name = "entrepot-ventes", Kind = "Database"]}[Data],
+				    Zone = Projet{[Name = "olist_dw", Kind = "Schema"]}[Data],
+				    Lignes = Zone{[Name = "dim_client", Kind = "Table"]}[Data],
+				    Colonnes = Table.SelectColumns(Lignes, {"cle_client", "code_client", "ville", "code_etat", "nom_etat", "region", "latitude", "longitude"}),
+				    Resultat = Table.TransformColumnTypes(Colonnes, {
+				        {"cle_client", Int64.Type},
+				        {"code_client", type text},
+				        {"ville", type text},
+				        {"code_etat", type text},
+				        {"nom_etat", type text},
+				        {"region", type text},
+				        {"latitude", type number},
+				        {"longitude", type number}
+				    })
+				in
+				    Resultat
+
+	annotation PBI_ResultType = Table

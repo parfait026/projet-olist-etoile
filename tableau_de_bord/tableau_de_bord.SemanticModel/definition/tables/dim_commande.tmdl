@@ -1,0 +1,138 @@
+table dim_commande
+	lineageTag: 60b2728c-ddaa-5e95-b7fa-5612a646354c
+
+	column cle_commande
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ee66853a-bd7d-54b1-8d5f-572e813d4cd7
+		summarizeBy: none
+		sourceColumn: cle_commande
+
+		annotation SummarizationSetBy = User
+
+	column code_commande
+		dataType: string
+		lineageTag: 4948efd3-e5a0-52e3-9c58-8b4588a72028
+		summarizeBy: none
+		sourceColumn: code_commande
+
+		annotation SummarizationSetBy = User
+
+	column statut
+		dataType: string
+		lineageTag: c6549057-be66-561c-a6ea-af300f9aa6db
+		summarizeBy: none
+		sourceColumn: statut
+
+		annotation SummarizationSetBy = User
+
+	column est_vente_valide
+		dataType: boolean
+		lineageTag: 73927f98-62ce-5f3b-acc1-e2e0b97d56e6
+		summarizeBy: none
+		sourceColumn: est_vente_valide
+
+		annotation SummarizationSetBy = User
+
+	column date_livraison
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: aeb53498-5fca-53fa-95b5-1256144db248
+		summarizeBy: none
+		sourceColumn: date_livraison
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column date_prevue
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 01de1d96-8a96-5a3c-b685-1a19f319ce45
+		summarizeBy: none
+		sourceColumn: date_prevue
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column delai_livraison_jours
+		dataType: int64
+		formatString: 0
+		lineageTag: a73a5591-c143-55e2-89a2-ad15e258208d
+		summarizeBy: none
+		sourceColumn: delai_livraison_jours
+
+		annotation SummarizationSetBy = User
+
+	column retard_jours
+		dataType: int64
+		formatString: 0
+		lineageTag: 64e8413e-b7ec-521d-847e-43dc8d6f1365
+		summarizeBy: none
+		sourceColumn: retard_jours
+
+		annotation SummarizationSetBy = User
+
+	column tranche_retard
+		dataType: string
+		lineageTag: 3a59b21e-3252-56c2-baf1-82a2315dcdd1
+		summarizeBy: none
+		sourceColumn: tranche_retard
+
+		annotation SummarizationSetBy = User
+
+	column note
+		dataType: int64
+		formatString: 0
+		lineageTag: e2145ef0-02bf-5402-bf90-2b392020a866
+		summarizeBy: none
+		sourceColumn: note
+
+		annotation SummarizationSetBy = User
+
+	column mode_paiement
+		dataType: string
+		lineageTag: 575b4057-573c-5ae3-9bc1-e93496e1d3d1
+		summarizeBy: none
+		sourceColumn: mode_paiement
+
+		annotation SummarizationSetBy = User
+
+	column nombre_mensualites
+		dataType: int64
+		formatString: 0
+		lineageTag: eaff7f4a-dfde-556e-a6ad-9b6cd0a35254
+		summarizeBy: none
+		sourceColumn: nombre_mensualites
+
+		annotation SummarizationSetBy = User
+
+	partition dim_commande = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([Implementation = "2.0"]),
+				    Projet = Source{[Name = "entrepot-ventes", Kind = "Database"]}[Data],
+				    Zone = Projet{[Name = "olist_dw", Kind = "Schema"]}[Data],
+				    Lignes = Zone{[Name = "dim_commande", Kind = "Table"]}[Data],
+				    Colonnes = Table.SelectColumns(Lignes, {"cle_commande", "code_commande", "statut", "est_vente_valide", "date_livraison", "date_prevue", "delai_livraison_jours", "retard_jours", "tranche_retard", "note", "mode_paiement", "nombre_mensualites"}),
+				    Resultat = Table.TransformColumnTypes(Colonnes, {
+				        {"cle_commande", Int64.Type},
+				        {"code_commande", type text},
+				        {"statut", type text},
+				        {"est_vente_valide", type logical},
+				        {"date_livraison", type date},
+				        {"date_prevue", type date},
+				        {"delai_livraison_jours", Int64.Type},
+				        {"retard_jours", Int64.Type},
+				        {"tranche_retard", type text},
+				        {"note", Int64.Type},
+				        {"mode_paiement", type text},
+				        {"nombre_mensualites", Int64.Type}
+				    })
+				in
+				    Resultat
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,20 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: fr-FR
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["fait_ventes", "dim_date", "dim_client", "dim_vendeur", "dim_produit", "dim_commande"]
+
+ref table fait_ventes
+ref table dim_date
+ref table dim_client
+ref table dim_vendeur
+ref table dim_produit
+ref table dim_commande
+ref table groupes_vendeurs
+

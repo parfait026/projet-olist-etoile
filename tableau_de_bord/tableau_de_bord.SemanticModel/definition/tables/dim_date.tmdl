@@ -1,0 +1,112 @@
+table dim_date
+	lineageTag: 9d97d079-b25f-5d87-9b55-9b128ab65358
+	dataCategory: Time
+
+	column cle_date
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8cd6959b-e56e-5bc0-afdb-6868f04c26db
+		summarizeBy: none
+		sourceColumn: cle_date
+
+		annotation SummarizationSetBy = User
+
+	column date_jour
+		dataType: dateTime
+		isKey
+		formatString: Short Date
+		lineageTag: a22021e9-8195-570e-a007-664cfd5ee393
+		summarizeBy: none
+		sourceColumn: date_jour
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column annee
+		dataType: int64
+		formatString: 0
+		lineageTag: c7f625a1-b93d-5dd3-8b07-9661bb7fb3d1
+		summarizeBy: none
+		sourceColumn: annee
+
+		annotation SummarizationSetBy = User
+
+	column trimestre
+		dataType: int64
+		formatString: 0
+		lineageTag: f15ba84b-ff50-5679-b38a-daee10fb8932
+		summarizeBy: none
+		sourceColumn: trimestre
+
+		annotation SummarizationSetBy = User
+
+	column mois
+		dataType: int64
+		formatString: 0
+		lineageTag: 9df13481-75d5-566a-8693-fe15425ad488
+		summarizeBy: none
+		sourceColumn: mois
+
+		annotation SummarizationSetBy = User
+
+	column nom_mois
+		dataType: string
+		lineageTag: 62737119-d82c-5bd9-ab78-8cfe226f2c68
+		summarizeBy: none
+		sourceColumn: nom_mois
+		sortByColumn: mois
+
+		annotation SummarizationSetBy = User
+
+	column annee_mois
+		dataType: string
+		lineageTag: 747b16b6-0c17-5deb-9351-a5b7c0e5fdfa
+		summarizeBy: none
+		sourceColumn: annee_mois
+
+		annotation SummarizationSetBy = User
+
+	column numero_jour
+		dataType: int64
+		formatString: 0
+		lineageTag: f1235b29-a9ce-5013-9728-95b9761502c3
+		summarizeBy: none
+		sourceColumn: numero_jour
+
+		annotation SummarizationSetBy = User
+
+	column nom_jour
+		dataType: string
+		lineageTag: 263f32ab-0be2-5ff1-a6f8-2d4bfe3d2b15
+		summarizeBy: none
+		sourceColumn: nom_jour
+		sortByColumn: numero_jour
+
+		annotation SummarizationSetBy = User
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([Implementation = "2.0"]),
+				    Projet = Source{[Name = "entrepot-ventes", Kind = "Database"]}[Data],
+				    Zone = Projet{[Name = "olist_dw", Kind = "Schema"]}[Data],
+				    Lignes = Zone{[Name = "dim_date", Kind = "Table"]}[Data],
+				    Colonnes = Table.SelectColumns(Lignes, {"cle_date", "date_jour", "annee", "trimestre", "mois", "nom_mois", "annee_mois", "numero_jour", "nom_jour"}),
+				    Resultat = Table.TransformColumnTypes(Colonnes, {
+				        {"cle_date", Int64.Type},
+				        {"date_jour", type date},
+				        {"annee", Int64.Type},
+				        {"trimestre", Int64.Type},
+				        {"mois", Int64.Type},
+				        {"nom_mois", type text},
+				        {"annee_mois", type text},
+				        {"numero_jour", Int64.Type},
+				        {"nom_jour", type text}
+				    })
+				in
+				    Resultat
+
+	annotation PBI_ResultType = Table
