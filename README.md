@@ -38,8 +38,6 @@ flowchart LR
 
 ## Installation et exécution
 
-Si votre projet Google Cloud ne s'appelle pas `entrepot-ventes`, changez ce nom dans `sql/02_chargement.sh` et dans les requêtes Power BI.
-
 1. Dans Cloud Shell, importez les fichiers du dossier `sql/`.
 2. Lancez `bash 02_chargement.sh`. Il crée les zones (`01_creation.sql`), télécharge les neuf fichiers et les charge ([capture](docs/captures/01_chargement_9_tables.png)).
 3. Exécutez dans l'ordre, avec `bq query --use_legacy_sql=false < 03_dimensions.sql` par exemple, `03_dimensions.sql`, `04_faits.sql`, puis `05_tests_qualite.sql`. Les 12 tests doivent afficher OK ([capture](docs/captures/02_tests_qualite_bigquery.png)).
